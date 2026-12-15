@@ -196,6 +196,7 @@
     abilityBar.innerHTML = '';
     LPGame.ABILITY_DEFS.forEach(function (d) {
       var btn = el('button', 'ability locked');
+      btn.type = 'button';
       btn.setAttribute('data-ability', d.id);
       btn.setAttribute('aria-label', d.label);
       var pips = '';
@@ -209,6 +210,13 @@
           '<div class="ability-name">' + d.label + '</div>' +
         '</div>';
       btn.addEventListener('pointerdown', function (ev) {
+        ev.preventDefault();
+        btn._lastPd = Date.now();
+        audio.ensure();
+        game.triggerAbility(d.id);
+      });
+      btn.addEventListener('click', function (ev) {
+        if (btn._lastPd && Date.now() - btn._lastPd < 450) return;
         ev.preventDefault();
         audio.ensure();
         game.triggerAbility(d.id);
@@ -351,18 +359,26 @@
     $('titleBest').textContent = String(store.bestScore);
     $('soundLabel').textContent = 'SOUND: ' + (store.muted ? 'OFF' : 'ON');
     $('pauseSoundLabel').textContent = 'SOUND: ' + (store.muted ? 'OFF' : 'ON');
+    var hudMute = $('hudMute');
+    if (hudMute) {
+      hudMute.classList.toggle('muted', !!store.muted);
+      hudMute.setAttribute('aria-pressed', store.muted ? 'true' : 'false');
+    }
     updateFullscreenUI();
   }
 
   function renderModes() {
     var card = $('challengeCard');
-    if (store.challengeUnlocked) {
-      card.disabled = false;
+    var unlocked = !!store.challengeUnlocked;
+    card.classList.toggle('locked', !unlocked);
+    card.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
+    if (unlocked) {
       $('challengeMeta').textContent = 'UNLOCKED // DESIGNED ARENA';
     } else {
-      card.disabled = true;
       $('challengeMeta').textContent = 'LOCKED — SURVIVE 90s';
     }
+    var seedRow = $('seedRow');
+    if (seedRow) seedRow.classList.toggle('hidden', !unlocked);
     if (!$('seedInput').value && store.lastSeed) $('seedInput').value = store.lastSeed;
   }
 
@@ -373,15 +389,22 @@
       var unlocked = store.arenas.indexOf(a.id) >= 0;
       var hiddenName = (a.hidden && !unlocked) ? '???' : a.name;
       var hiddenDesc = (a.hidden && !unlocked) ? 'Something is hidden behind the signal.' : a.desc;
-      var btn = el('button', 'arena-card');
-      btn.disabled = !unlocked;
+      var btn = el('button', 'arena-card' + (unlocked ? '' : ' locked'));
+      btn.type = 'button';
+      btn.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
       btn.innerHTML =
         '<div class="arena-swatch" style="--sw1:' + a.sw1 + ';--sw2:' + a.sw2 + '"></div>' +
         '<div class="card-title">' + esc(hiddenName) + '</div>' +
         '<div class="card-desc">' + esc(hiddenDesc) + '</div>' +
         '<div class="card-meta">' + esc(unlocked ? 'UNLOCKED' : a.unlock) + '</div>';
       btn.addEventListener('click', function () {
-        if (unlocked) startRun(pendingMode, a.id);
+        audio.ensure();
+        if (unlocked) {
+          startRun(pendingMode, a.id);
+        } else {
+          audio.sfx('click');
+          toast('LOCKED // ' + a.unlock, 'bad');
+        }
       });
       grid.appendChild(btn);
     });
@@ -428,7 +451,8 @@
       items.forEach(function (item) {
         var unlocked = (type === 'skin' ? store.skins : store.trails).indexOf(item.id) >= 0;
         var btn = el('button', 'pick-card' + (unlocked ? '' : ' locked') + (selected === item.id ? ' selected' : ''));
-        btn.disabled = !unlocked;
+        btn.type = 'button';
+        btn.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
         var icon = type === 'skin' ? '■' : '≈';
         var swatch = type === 'skin' && item.color
           ? '<span style="color:' + item.color + ';text-shadow:0 0 1cqw ' + item.glow + '">■</span>'
@@ -437,10 +461,14 @@
           '<div><div class="ach-name">' + esc(item.name) + '</div>' +
           '<div class="ach-desc">' + esc(unlocked ? (selected === item.id ? 'EQUIPPED' : 'AVAILABLE') : item.unlock) + '</div></div>';
         btn.addEventListener('click', function () {
-          if (!unlocked) return;
+          audio.ensure();
+          audio.sfx('click');
+          if (!unlocked) {
+            toast('LOCKED // ' + item.unlock, 'bad');
+            return;
+          }
           if (type === 'skin') store.skin = item.id; else store.trail = item.id;
           LPStore.save(store);
-          audio.sfx('click');
           renderCosmetics();
         });
         list.appendChild(btn);
@@ -508,9 +536,21 @@
   }
 
   // -------------------------------------------------- actions
+  function closestAttr(target, selector) {
+    var elNode = target && target.nodeType !== 1 ? target.parentElement : target;
+    if (!elNode) return null;
+    if (elNode.closest) return elNode.closest(selector);
+    var attr = selector.replace(/^\[|\]$/g, '');
+    while (elNode && elNode.nodeType === 1) {
+      if (elNode.hasAttribute && elNode.hasAttribute(attr)) return elNode;
+      elNode = elNode.parentElement || elNode.parentNode;
+    }
+    return null;
+  }
+
   document.addEventListener('click', function (ev) {
-    var btn = ev.target.closest('[data-action]');
-    if (!btn) return;
+    var btn = closestAttr(ev.target, '[data-action]');
+    if (!btn || btn.disabled) return;
     var action = btn.getAttribute('data-action');
     audio.ensure();
     if (action !== 'mute') audio.sfx('click');
@@ -538,14 +578,14 @@
   });
 
   document.getElementById('modeGrid').addEventListener('click', function (ev) {
-    var card = ev.target.closest('[data-mode]');
+    var card = closestAttr(ev.target, '[data-mode]');
     if (!card || card.disabled) return;
     var mode = card.getAttribute('data-mode');
     audio.ensure();
     audio.sfx('click');
     if (mode === 'challenge') {
       if (!store.challengeUnlocked) {
-        toast('HIDDEN CHALLENGE IS LOCKED', 'bad');
+        toast('LOCKED // SURVIVE 90 SECONDS TO UNLOCK', 'bad');
         return;
       }
       var seed = ($('seedInput').value || 'LAST-PIXEL').trim().toUpperCase();

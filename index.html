@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -28,9 +28,9 @@
         <div id="hudMode" class="hud-sub">SURVIVAL</div>
       </div>
       <div class="hud-block hud-right">
-        <button id="hudFullscreen" class="icon-btn fs-icon-btn" data-action="fullscreen" aria-label="Enter fullscreen" aria-pressed="false" title="Enter Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
-        <button id="hudMute" class="icon-btn" data-action="mute" aria-label="Toggle sound">♪</button>
-        <button class="icon-btn" data-action="pause" aria-label="Pause">Ⅱ</button>
+        <button type="button" id="hudFullscreen" class="icon-btn fs-icon-btn" data-action="fullscreen" aria-label="Enter fullscreen" aria-pressed="false" title="Enter Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+        <button type="button" id="hudMute" class="icon-btn" data-action="mute" aria-label="Toggle sound">♪</button>
+        <button type="button" class="icon-btn" data-action="pause" aria-label="Pause">Ⅱ</button>
       </div>
     </div>
     <div class="hud-bottom">
@@ -69,17 +69,17 @@
       <p class="tagline">"One pixel. No room for mistakes."</p>
       <p class="blurb">The world is gone. You are the last glowing square in an arena that keeps forgetting how to be safe.</p>
       <div class="menu-actions">
-        <button class="btn primary" data-action="goto-modes">PLAY</button>
-        <button class="btn" data-action="goto-arenas">ARENAS</button>
-        <button class="btn" data-action="goto-stats">STATISTICS</button>
-        <button class="btn" data-action="goto-achievements">ACHIEVEMENTS</button>
-        <button class="btn" data-action="goto-cosmetics">COSMETICS</button>
-        <button class="btn ghost" data-action="goto-how">HOW TO PLAY</button>
+        <button type="button" class="btn primary" data-action="goto-modes">PLAY</button>
+        <button type="button" class="btn" data-action="goto-arenas">ARENAS</button>
+        <button type="button" class="btn" data-action="goto-stats">STATISTICS</button>
+        <button type="button" class="btn" data-action="goto-achievements">ACHIEVEMENTS</button>
+        <button type="button" class="btn" data-action="goto-cosmetics">COSMETICS</button>
+        <button type="button" class="btn ghost" data-action="goto-how">HOW TO PLAY</button>
       </div>
       <div class="menu-foot">
-        <button class="text-btn" data-action="mute"><span id="soundLabel">SOUND: ON</span></button>
+        <button type="button" class="text-btn" data-action="mute"><span id="soundLabel">SOUND: ON</span></button>
         <span class="foot-sep">//</span>
-        <button class="text-btn fs-toggle-btn" id="titleFullscreen" data-action="fullscreen" aria-label="Enter fullscreen" aria-pressed="false">
+        <button type="button" class="text-btn fs-toggle-btn" id="titleFullscreen" data-action="fullscreen" aria-label="Enter fullscreen" aria-pressed="false">
           <span class="fs-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></span>
           <span id="fullscreenLabel">FULLSCREEN</span>
         </button>
@@ -98,19 +98,19 @@
       <div class="eyebrow">SELECT MODE</div>
       <h2>CHOOSE YOUR RUN</h2>
       <div class="card-grid" id="modeGrid">
-        <button class="mode-card" data-mode="survival">
+        <button type="button" class="mode-card" data-mode="survival">
           <div class="card-icon">∞</div>
           <div class="card-title">SURVIVAL</div>
           <div class="card-desc">Endless escalation. Every 15 seconds the arena gets meaner.</div>
           <div class="card-meta">NO TIME LIMIT</div>
         </button>
-        <button class="mode-card" data-mode="timeattack">
+        <button type="button" class="mode-card" data-mode="timeattack">
           <div class="card-icon">⏱</div>
           <div class="card-title">TIME ATTACK</div>
           <div class="card-desc">Survive a focused 2 minute run. Clear it to prove you lasted.</div>
           <div class="card-meta">120 SECOND TARGET</div>
         </button>
-        <button class="mode-card" id="challengeCard" data-mode="challenge">
+        <button type="button" class="mode-card" id="challengeCard" data-mode="challenge">
           <div class="card-icon">⌁</div>
           <div class="card-title">HIDDEN CHALLENGE</div>
           <div class="card-desc">A designed arena. Same seed, same hazards, every single time.</div>
@@ -120,10 +120,10 @@
       <div class="seed-row hidden" id="seedRow">
         <label for="seedInput">CHALLENGE SEED</label>
         <input id="seedInput" maxlength="24" placeholder="LAST-PIXEL" autocomplete="off" spellcheck="false">
-        <button class="btn small" data-action="random-seed">RANDOM</button>
-        <button class="btn small ghost" data-action="last-seed">LAST</button>
+        <button type="button" class="btn small" data-action="random-seed">RANDOM</button>
+        <button type="button" class="btn small ghost" data-action="last-seed">LAST</button>
       </div>
-      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+      <div class="menu-actions row"><button type="button" class="btn" data-action="goto-title">BACK</button></div>
     </div>
   </section>
 
@@ -134,7 +134,7 @@
       <h2>SELECT ARENA</h2>
       <p class="panel-note">Arenas change the look and feel. Controls never change.</p>
       <div class="card-grid arena-grid" id="arenaGrid"></div>
-      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+      <div class="menu-actions row"><button type="button" class="btn" data-action="goto-title">BACK</button></div>
     </div>
   </section>
 
@@ -159,7 +159,7 @@
           <p>Stand perfectly still for 60 seconds. Visit all four corners. Chase the rare harmless pixel. Very high scores unlock something corrupted.</p>
         </div>
       </div>
-      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+      <div class="menu-actions row"><button type="button" class="btn" data-action="goto-title">BACK</button></div>
     </div>
   </section>
 
@@ -169,7 +169,7 @@
       <div class="eyebrow">RECORDS</div>
       <h2>STATISTICS</h2>
       <div class="stats-grid" id="statsGrid"></div>
-      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+      <div class="menu-actions row"><button type="button" class="btn" data-action="goto-title">BACK</button></div>
     </div>
   </section>
 
@@ -179,7 +179,7 @@
       <div class="eyebrow">PROGRESS</div>
       <h2>ACHIEVEMENTS <span id="achCount" class="muted-count">0 / 0</span></h2>
       <div class="list-grid" id="achievementList"></div>
-      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+      <div class="menu-actions row"><button type="button" class="btn" data-action="goto-title">BACK</button></div>
     </div>
   </section>
 
@@ -193,7 +193,7 @@
       <div class="list-grid compact" id="skinList"></div>
       <h3 class="subhead">TRAIL</h3>
       <div class="list-grid compact" id="trailList"></div>
-      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+      <div class="menu-actions row"><button type="button" class="btn" data-action="goto-title">BACK</button></div>
     </div>
   </section>
 
@@ -204,11 +204,11 @@
       <h2>PAUSED</h2>
       <div class="pause-info" id="pauseInfo"></div>
       <div class="menu-actions">
-        <button class="btn primary" data-action="resume">RESUME</button>
-        <button class="btn" data-action="restart">RESTART RUN</button>
-        <button class="btn" data-action="mute"><span id="pauseSoundLabel">SOUND: ON</span></button>
-        <button class="btn" data-action="fullscreen" aria-pressed="false"><span id="pauseFullscreenLabel">FULLSCREEN: OFF</span></button>
-        <button class="btn ghost" data-action="quit">QUIT TO MENU</button>
+        <button type="button" class="btn primary" data-action="resume">RESUME</button>
+        <button type="button" class="btn" data-action="restart">RESTART RUN</button>
+        <button type="button" class="btn" data-action="mute"><span id="pauseSoundLabel">SOUND: ON</span></button>
+        <button type="button" class="btn" data-action="fullscreen" aria-pressed="false"><span id="pauseFullscreenLabel">FULLSCREEN: OFF</span></button>
+        <button type="button" class="btn ghost" data-action="quit">QUIT TO MENU</button>
       </div>
     </div>
   </section>
@@ -224,9 +224,9 @@
       <div class="stats-grid small" id="overStats"></div>
       <div id="overRecord" class="record-flag hidden">★ NEW RECORD ★</div>
       <div class="menu-actions">
-        <button class="btn primary" data-action="restart">TRY AGAIN</button>
-        <button class="btn" data-action="goto-modes">CHANGE MODE</button>
-        <button class="btn ghost" data-action="quit">MAIN MENU</button>
+        <button type="button" class="btn primary" data-action="restart">TRY AGAIN</button>
+        <button type="button" class="btn" data-action="goto-modes">CHANGE MODE</button>
+        <button type="button" class="btn ghost" data-action="quit">MAIN MENU</button>
       </div>
     </div>
   </section>
@@ -242,16 +242,16 @@
       <div class="stats-grid small" id="victoryStats"></div>
       <div id="victoryRecord" class="record-flag hidden">★ NEW RECORD ★</div>
       <div class="menu-actions">
-        <button class="btn primary" data-action="restart">RUN AGAIN</button>
-        <button class="btn" data-action="quit">MAIN MENU</button>
+        <button type="button" class="btn primary" data-action="restart">RUN AGAIN</button>
+        <button type="button" class="btn" data-action="quit">MAIN MENU</button>
       </div>
     </div>
   </section>
 </div>
 
-<script src="js/storage.js?v=5"></script>
-<script src="js/audio.js?v=5"></script>
-<script src="js/game.js?v=5"></script>
-<script src="js/ui.js?v=5"></script>
+<script src="js/storage.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/game.js?v=7"></script>
+<script src="js/ui.js?v=7"></script>
 </body>
 </html>
