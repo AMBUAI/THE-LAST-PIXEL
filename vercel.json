@@ -19,17 +19,5 @@
         { "key": "Cache-Control", "value": "no-cache" }
       ]
     }
-  ],
-  "redirects": [
-    {
-      "source": "/:slug((?!js$|icons$|styles\\.css$|index\\.html$|favicon\\.ico$)[^/]+)",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/:slug((?!js$|icons$|styles\\.css$|index\\.html$|favicon\\.ico$)[^/]+)/:rest+",
-      "destination": "/",
-      "permanent": false
-    }
   ]
 }

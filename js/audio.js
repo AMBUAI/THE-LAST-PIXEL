@@ -24,7 +24,12 @@
 
   LPAudio.prototype.ensure = function () {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(function () {});
+      try {
+        if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+          var p = this.ctx.resume();
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        }
+      } catch (e) {}
       return;
     }
     var AC = global.AudioContext || global.webkitAudioContext;
@@ -113,6 +118,7 @@
 
   LPAudio.prototype.sfx = function (name) {
     if (!this.ctx || this.muted) return;
+    try {
     var t = this.ctx.currentTime;
     switch (name) {
       case 'move':
@@ -179,6 +185,7 @@
         this.tone({ freq: 420, to: 620, dur: 0.05, type: 'square', vol: 0.05 });
         break;
     }
+    } catch (e) {}
   };
 
   LPAudio.prototype.setIntensity = function (value) {
@@ -188,15 +195,17 @@
   LPAudio.prototype.update = function (dt) {
     this.intensity += (this.targetIntensity - this.intensity) * Math.min(1, dt * 1.2);
     if (!this.ctx || this.muted) return;
-    var ctx = this.ctx;
-    if (this.nextNote < ctx.currentTime - 0.4) this.nextNote = ctx.currentTime + 0.05;
-    var stepDur = 60 / (104 + this.intensity * 46) / 4; // sixteenth notes
-    var guard = 0;
-    while (this.nextNote < ctx.currentTime + 0.14 && guard++ < 16) {
-      this.playStep(this.nextNote);
-      this.nextNote += stepDur;
-      this.step = (this.step + 1) % 16;
-    }
+    try {
+      var ctx = this.ctx;
+      if (this.nextNote < ctx.currentTime - 0.4) this.nextNote = ctx.currentTime + 0.05;
+      var stepDur = 60 / (104 + this.intensity * 46) / 4; // sixteenth notes
+      var guard = 0;
+      while (this.nextNote < ctx.currentTime + 0.14 && guard++ < 16) {
+        this.playStep(this.nextNote);
+        this.nextNote += stepDur;
+        this.step = (this.step + 1) % 16;
+      }
+    } catch (e) {}
   };
 
   LPAudio.prototype.playStep = function (t) {

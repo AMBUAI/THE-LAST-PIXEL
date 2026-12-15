@@ -548,8 +548,7 @@
     return null;
   }
 
-  document.addEventListener('click', function (ev) {
-    var btn = closestAttr(ev.target, '[data-action]');
+  function handleActionBtn(btn) {
     if (!btn || btn.disabled) return;
     var action = btn.getAttribute('data-action');
     audio.ensure();
@@ -575,10 +574,9 @@
         $('seedInput').value = store.lastSeed || 'LAST-PIXEL';
         break;
     }
-  });
+  }
 
-  document.getElementById('modeGrid').addEventListener('click', function (ev) {
-    var card = closestAttr(ev.target, '[data-mode]');
+  function handleModeCard(card) {
     if (!card || card.disabled) return;
     var mode = card.getAttribute('data-mode');
     audio.ensure();
@@ -593,6 +591,45 @@
     } else {
       pendingMode = mode;
       showScreen('arenas');
+    }
+  }
+
+  if (document.querySelectorAll) {
+    var actionBtns = document.querySelectorAll('[data-action]');
+    for (var ai = 0; ai < actionBtns.length; ai++) {
+      (function (b) {
+        b.addEventListener('click', function (ev) {
+          ev._lpActionHandled = true;
+          handleActionBtn(b);
+        });
+      })(actionBtns[ai]);
+    }
+    var modeBtns = document.querySelectorAll('[data-mode]');
+    for (var mi = 0; mi < modeBtns.length; mi++) {
+      (function (c) {
+        c.addEventListener('click', function (ev) {
+          ev._lpModeHandled = true;
+          handleModeCard(c);
+        });
+      })(modeBtns[mi]);
+    }
+  }
+
+  document.addEventListener('click', function (ev) {
+    if (!ev._lpActionHandled) {
+      var btn = closestAttr(ev.target, '[data-action]');
+      if (btn) {
+        ev._lpActionHandled = true;
+        handleActionBtn(btn);
+        return;
+      }
+    }
+    if (!ev._lpModeHandled) {
+      var card = closestAttr(ev.target, '[data-mode]');
+      if (card) {
+        ev._lpModeHandled = true;
+        handleModeCard(card);
+      }
     }
   });
 
