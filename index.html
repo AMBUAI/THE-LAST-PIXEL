@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#05060a">
+<meta name="description" content="LAST PIXEL — One pixel. No room for mistakes. A minimalist survival arcade game.">
+<title>LAST PIXEL — One pixel. No room for mistakes.</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage" class="stage">
+  <canvas id="game" width="960" height="600" aria-label="LAST PIXEL play area"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-block hud-left">
+        <div class="hud-label">SCORE</div>
+        <div id="hudScore" class="hud-score">0</div>
+        <div class="hud-sub"><span id="hudTime">0.0s</span><span class="dot">·</span>BEST <span id="hudBest">0</span></div>
+      </div>
+      <div class="hud-block hud-center">
+        <div id="hudStage" class="stage-chip">EMPTY VOID</div>
+        <div id="hudMode" class="hud-sub">SURVIVAL</div>
+      </div>
+      <div class="hud-block hud-right">
+        <button id="hudMute" class="icon-btn" data-action="mute" aria-label="Toggle sound">♪</button>
+        <button class="icon-btn" data-action="pause" aria-label="Pause">Ⅱ</button>
+      </div>
+    </div>
+    <div class="hud-bottom">
+      <div id="abilityBar" class="ability-bar"></div>
+    </div>
+  </div>
+
+  <!-- ================= TOUCH ================= -->
+  <div id="touch" class="touch hidden">
+    <div id="stickBase" class="stick-base">
+      <div id="stickKnob" class="stick-knob"></div>
+    </div>
+    <div class="touch-hint">DRAG TO MOVE</div>
+  </div>
+
+  <!-- ================= BANNERS / TOASTS ================= -->
+  <div id="banner" class="banner hidden">
+    <div id="bannerTitle" class="banner-title"></div>
+    <div id="bannerText" class="banner-text"></div>
+  </div>
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <div id="storyOverlay" class="story-overlay hidden">
+    <div class="story-inner">
+      <div id="storyKicker" class="story-kicker">SIGNAL DETECTED</div>
+      <div id="storyText" class="story-text">YOU ARE NOT THE LAST PIXEL.</div>
+      <div id="storySub" class="story-sub">A second light flickers at the edge of the void.</div>
+    </div>
+  </div>
+
+  <!-- ================= TITLE ================= -->
+  <section class="screen active" id="screen-title">
+    <div class="menu-panel title-panel">
+      <div class="title-mark">■</div>
+      <h1 class="game-title">LAST<span>PIXEL</span></h1>
+      <p class="tagline">"One pixel. No room for mistakes."</p>
+      <p class="blurb">The world is gone. You are the last glowing square in an arena that keeps forgetting how to be safe.</p>
+      <div class="menu-actions">
+        <button class="btn primary" data-action="goto-modes">PLAY</button>
+        <button class="btn" data-action="goto-arenas">ARENAS</button>
+        <button class="btn" data-action="goto-stats">STATISTICS</button>
+        <button class="btn" data-action="goto-achievements">ACHIEVEMENTS</button>
+        <button class="btn" data-action="goto-cosmetics">COSMETICS</button>
+        <button class="btn ghost" data-action="goto-how">HOW TO PLAY</button>
+      </div>
+      <div class="menu-foot">
+        <button class="text-btn" data-action="mute"><span id="soundLabel">SOUND: ON</span></button>
+        <span class="foot-sep">//</span>
+        <span>BEST <b id="titleBest">0</b></span>
+        <span class="foot-sep">//</span>
+        <span>v1.0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODES ================= -->
+  <section class="screen" id="screen-modes">
+    <div class="menu-panel wide">
+      <div class="eyebrow">SELECT MODE</div>
+      <h2>CHOOSE YOUR RUN</h2>
+      <div class="card-grid" id="modeGrid">
+        <button class="mode-card" data-mode="survival">
+          <div class="card-icon">∞</div>
+          <div class="card-title">SURVIVAL</div>
+          <div class="card-desc">Endless escalation. Every 15 seconds the arena gets meaner.</div>
+          <div class="card-meta">NO TIME LIMIT</div>
+        </button>
+        <button class="mode-card" data-mode="timeattack">
+          <div class="card-icon">⏱</div>
+          <div class="card-title">TIME ATTACK</div>
+          <div class="card-desc">Survive a focused 2 minute run. Clear it to prove you lasted.</div>
+          <div class="card-meta">120 SECOND TARGET</div>
+        </button>
+        <button class="mode-card" id="challengeCard" data-mode="challenge">
+          <div class="card-icon">⌁</div>
+          <div class="card-title">HIDDEN CHALLENGE</div>
+          <div class="card-desc">A designed arena. Same seed, same hazards, every single time.</div>
+          <div class="card-meta" id="challengeMeta">LOCKED — SURVIVE 90s</div>
+        </button>
+      </div>
+      <div class="seed-row hidden" id="seedRow">
+        <label for="seedInput">CHALLENGE SEED</label>
+        <input id="seedInput" maxlength="24" placeholder="LAST-PIXEL" autocomplete="off" spellcheck="false">
+        <button class="btn small" data-action="random-seed">RANDOM</button>
+        <button class="btn small ghost" data-action="last-seed">LAST</button>
+      </div>
+      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+    </div>
+  </section>
+
+  <!-- ================= ARENAS ================= -->
+  <section class="screen" id="screen-arenas">
+    <div class="menu-panel wide">
+      <div class="eyebrow">ENVIRONMENTS</div>
+      <h2>SELECT ARENA</h2>
+      <p class="panel-note">Arenas change the look and feel. Controls never change.</p>
+      <div class="card-grid arena-grid" id="arenaGrid"></div>
+      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+    </div>
+  </section>
+
+  <!-- ================= HOW TO PLAY ================= -->
+  <section class="screen" id="screen-how">
+    <div class="menu-panel wide">
+      <div class="eyebrow">FIELD MANUAL</div>
+      <h2>HOW TO SURVIVE</h2>
+      <div class="how-grid">
+        <div class="how-col">
+          <h3>MOVE</h3>
+          <p><b>WASD</b> or <b>ARROW KEYS</b> on desktop. On mobile, drag the joystick. Diagonals are normalized — no faster movement.</p>
+          <h3>ABILITIES</h3>
+          <p><b>SPACE / SHIFT</b> Dash · <b>Q</b> Shield · <b>E</b> Slow Motion · <b>F</b> Teleport. Each has charges that recharge on a timer. You can survive without them.</p>
+        </div>
+        <div class="how-col">
+          <h3>HAZARDS</h3>
+          <p>Blocks, chasers, lasers, moving walls, rotating bars, splitters and void zones. Every hazard <b>telegraphs</b> before it can hurt you. Red flashing means danger is live.</p>
+          <h3>SCORING</h3>
+          <p>Survival time is the main score. Near misses, hidden fragments and harmless pixels add bonuses. Dying ends the run.</p>
+          <h3>SECRETS</h3>
+          <p>Stand perfectly still for 60 seconds. Visit all four corners. Chase the rare harmless pixel. Very high scores unlock something corrupted.</p>
+        </div>
+      </div>
+      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+    </div>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section class="screen" id="screen-stats">
+    <div class="menu-panel wide">
+      <div class="eyebrow">RECORDS</div>
+      <h2>STATISTICS</h2>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+    </div>
+  </section>
+
+  <!-- ================= ACHIEVEMENTS ================= -->
+  <section class="screen" id="screen-achievements">
+    <div class="menu-panel wide">
+      <div class="eyebrow">PROGRESS</div>
+      <h2>ACHIEVEMENTS <span id="achCount" class="muted-count">0 / 0</span></h2>
+      <div class="list-grid" id="achievementList"></div>
+      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+    </div>
+  </section>
+
+  <!-- ================= COSMETICS ================= -->
+  <section class="screen" id="screen-cosmetics">
+    <div class="menu-panel wide">
+      <div class="eyebrow">APPEARANCE</div>
+      <h2>COSMETICS</h2>
+      <p class="panel-note">Purely visual. Nothing here changes how the game plays.</p>
+      <h3 class="subhead">PIXEL SKIN</h3>
+      <div class="list-grid compact" id="skinList"></div>
+      <h3 class="subhead">TRAIL</h3>
+      <div class="list-grid compact" id="trailList"></div>
+      <div class="menu-actions row"><button class="btn" data-action="goto-title">BACK</button></div>
+    </div>
+  </section>
+
+  <!-- ================= PAUSE ================= -->
+  <section class="screen" id="screen-pause">
+    <div class="menu-panel">
+      <div class="eyebrow">RUN SUSPENDED</div>
+      <h2>PAUSED</h2>
+      <div class="pause-info" id="pauseInfo"></div>
+      <div class="menu-actions">
+        <button class="btn primary" data-action="resume">RESUME</button>
+        <button class="btn" data-action="restart">RESTART RUN</button>
+        <button class="btn" data-action="mute"><span id="pauseSoundLabel">SOUND: ON</span></button>
+        <button class="btn ghost" data-action="quit">QUIT TO MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GAME OVER ================= -->
+  <section class="screen" id="screen-gameover">
+    <div class="menu-panel">
+      <div id="overKicker" class="eyebrow danger">SIGNAL LOST</div>
+      <h2 id="overTitle">GAME OVER</h2>
+      <p id="overCause" class="over-cause">Consumed by a block.</p>
+      <div class="result-score" id="overScore">0</div>
+      <div class="result-label">FINAL SCORE</div>
+      <div class="stats-grid small" id="overStats"></div>
+      <div id="overRecord" class="record-flag hidden">★ NEW RECORD ★</div>
+      <div class="menu-actions">
+        <button class="btn primary" data-action="restart">TRY AGAIN</button>
+        <button class="btn" data-action="goto-modes">CHANGE MODE</button>
+        <button class="btn ghost" data-action="quit">MAIN MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VICTORY ================= -->
+  <section class="screen" id="screen-victory">
+    <div class="menu-panel">
+      <div id="victoryKicker" class="eyebrow ok">SURVIVED</div>
+      <h2 id="victoryTitle">YOU LASTED</h2>
+      <p id="victoryText" class="over-cause">The arena could not erase you.</p>
+      <div class="result-score" id="victoryScore">0</div>
+      <div class="result-label">FINAL SCORE</div>
+      <div class="stats-grid small" id="victoryStats"></div>
+      <div class="menu-actions">
+        <button class="btn primary" data-action="restart">RUN AGAIN</button>
+        <button class="btn" data-action="quit">MAIN MENU</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="js/storage.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+
+<!-- Progressive Web App: register the offline service worker. -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function (err) {
+        console.warn('LAST PIXEL service worker registration failed:', err);
+      });
+    });
+  }
+</script>
+</body>
+</html>
