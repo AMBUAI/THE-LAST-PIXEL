@@ -8,7 +8,13 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/(index\\.html)?",
+      "source": "/",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/index.html",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache" }
       ]
@@ -16,7 +22,12 @@
   ],
   "redirects": [
     {
-      "source": "/((?!js/|icons/|styles\\.css$|index\\.html$|favicon\\.ico$).+)",
+      "source": "/:slug((?!js$|icons$|styles\\.css$|index\\.html$|favicon\\.ico$)[^/]+)",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/:slug((?!js$|icons$|styles\\.css$|index\\.html$|favicon\\.ico$)[^/]+)/:rest+",
       "destination": "/",
       "permanent": false
     }
