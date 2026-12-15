@@ -255,10 +255,103 @@
     var m = Math.floor(sec / 60), s = sec % 60;
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
+  var SVG_FS_ENTER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>';
+  var SVG_FS_EXIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg>';
+
+  function getFullscreenElement() {
+    return document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement ||
+      null;
+  }
+
+  function updateFullscreenUI() {
+    var active = !!getFullscreenElement();
+    var icon = active ? SVG_FS_EXIT : SVG_FS_ENTER;
+    var hudBtn = $('hudFullscreen');
+    if (hudBtn) {
+      hudBtn.innerHTML = icon;
+      hudBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      hudBtn.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+      hudBtn.setAttribute('title', active ? 'Exit Fullscreen' : 'Enter Fullscreen');
+      hudBtn.classList.toggle('is-fs', active);
+    }
+    var titleBtn = $('titleFullscreen');
+    if (titleBtn) {
+      var glyph = titleBtn.querySelector('.fs-glyph');
+      if (glyph) glyph.innerHTML = icon;
+      titleBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      titleBtn.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+      titleBtn.classList.toggle('is-fs', active);
+    }
+    var fsLabel = $('fullscreenLabel');
+    if (fsLabel) fsLabel.textContent = active ? 'EXIT FULLSCREEN' : 'FULLSCREEN';
+    var pauseFsLabel = $('pauseFullscreenLabel');
+    if (pauseFsLabel) {
+      pauseFsLabel.textContent = 'FULLSCREEN: ' + (active ? 'ON' : 'OFF');
+      var pauseBtn = pauseFsLabel.closest('button');
+      if (pauseBtn) pauseBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    document.body.classList.toggle('is-fullscreen', active);
+  }
+
+  function toggleFullscreen() {
+    var active = !!getFullscreenElement();
+    try {
+      if (active) {
+        var exitFn = document.exitFullscreen ||
+          document.webkitExitFullscreen ||
+          document.mozCancelFullScreen ||
+          document.msExitFullscreen;
+        if (exitFn) {
+          var exitRes = exitFn.call(document);
+          if (exitRes && typeof exitRes.catch === 'function') {
+            exitRes.catch(function () { toast('UNABLE TO EXIT FULLSCREEN', 'bad'); });
+          }
+        }
+        return;
+      }
+
+      var target = document.documentElement;
+      var reqFn = target.requestFullscreen ||
+        target.webkitRequestFullscreen ||
+        target.mozRequestFullScreen ||
+        target.msRequestFullscreen;
+      if (!reqFn) {
+        target = stage;
+        reqFn = target.requestFullscreen ||
+          target.webkitRequestFullscreen ||
+          target.mozRequestFullScreen ||
+          target.msRequestFullscreen;
+      }
+      if (!reqFn) {
+        toast('FULLSCREEN NOT SUPPORTED', 'bad');
+        return;
+      }
+      var reqRes = reqFn.call(target);
+      if (reqRes && typeof reqRes.catch === 'function') {
+        reqRes.catch(function () {
+          toast('FULLSCREEN BLOCKED BY BROWSER', 'bad');
+        });
+      }
+    } catch (err) {
+      toast('FULLSCREEN UNAVAILABLE', 'bad');
+    }
+  }
+
+  ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(function (evt) {
+    document.addEventListener(evt, function () {
+      updateFullscreenUI();
+      if (game && typeof game.resizeCanvas === 'function') game.resizeCanvas();
+    });
+  });
+
   function renderTitle() {
     $('titleBest').textContent = String(store.bestScore);
     $('soundLabel').textContent = 'SOUND: ' + (store.muted ? 'OFF' : 'ON');
     $('pauseSoundLabel').textContent = 'SOUND: ' + (store.muted ? 'OFF' : 'ON');
+    updateFullscreenUI();
   }
 
   function renderModes() {
@@ -434,6 +527,7 @@
       case 'restart': restart(); break;
       case 'quit': game.quit(); break;
       case 'mute': toggleMute(); break;
+      case 'fullscreen': toggleFullscreen(); break;
       case 'random-seed':
         $('seedInput').value = 'PX-' + Math.random().toString(36).slice(2, 10).toUpperCase();
         break;
@@ -491,9 +585,9 @@
     switch (e.code) {
       case 'Space': case 'ShiftLeft': case 'ShiftRight':
         audio.ensure(); game.triggerAbility('dash'); break;
-      case 'KeyQ': game.triggerAbility('shield'); break;
-      case 'KeyE': game.triggerAbility('slow'); break;
-      case 'KeyF': game.triggerAbility('teleport'); break;
+      case 'KeyQ': audio.ensure(); game.triggerAbility('shield'); break;
+      case 'KeyE': audio.ensure(); game.triggerAbility('slow'); break;
+      case 'KeyF': audio.ensure(); game.triggerAbility('teleport'); break;
       case 'Escape': case 'KeyP': togglePause(); break;
       case 'KeyM': toggleMute(); break;
       case 'Enter':
@@ -558,7 +652,8 @@
   applyTheme('void');
   showScreen('title');
   renderTitle();
+  updateFullscreenUI();
 
   // Handy for debugging / automated smoke tests; harmless in normal play.
-  window.LP = { game: game, store: store, audio: audio, ui: { showScreen: showScreen, toast: toast } };
+  window.LP = { game: game, store: store, audio: audio, ui: { showScreen: showScreen, toast: toast, toggleFullscreen: toggleFullscreen } };
 })();

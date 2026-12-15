@@ -1,0 +1,19 @@
+{
+  "name": "last-pixel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LAST PIXEL — One pixel. No room for mistakes. A minimalist survival arcade game.",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node scripts/build.js",
+    "lint": "node -c server.js && node -c scripts/build.js && node -c js/storage.js && node -c js/audio.js && node -c js/game.js && node -c js/ui.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

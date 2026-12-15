@@ -4,23 +4,18 @@ A minimalist survival arcade game. One glowing pixel, an arena that keeps gettin
 
 ## Run it
 
-For normal play, open `index.html` in a modern desktop or mobile browser. No build step or dependencies are required.
-
-For the full PWA experience (install prompt, manifest, service worker and offline play), serve the folder over **HTTPS** or **localhost** — service workers are blocked on `file://`. For example:
+For normal play, open `index.html` in a modern desktop or mobile browser, or start the local server:
 
 ```bash
-npx serve .
+npm install
+npm run dev
 ```
 
-Then open the printed `http://localhost:...` URL. To deploy, upload this folder to any static host with HTTPS.
+To generate the production `dist/` directory for static hosting (such as Vercel):
 
-## PWA files
-
-- `manifest.json` — app name, standalone display, theme colors and 192/512 px icons.
-- `sw.js` — caches the HTML, CSS, JS, manifest and icons; also caches audio/model/texture files on first request if you add them later.
-- `icons/icon-192.png`, `icons/icon-512.png` — generated from the supplied artwork's black-box crop.
-
-Bump `CACHE_VERSION` in `sw.js` whenever you change game files so returning players receive the update.
+```bash
+npm run build
+```
 
 ## Controls
 

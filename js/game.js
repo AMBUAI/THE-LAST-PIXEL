@@ -121,7 +121,7 @@
     this.store = opts.store;
     this.audio = opts.audio;
     this.hooks = opts.hooks || {};
-    this.dpr = 0;
+    this.dpr = 1;
     this.resizeCanvas();
     this._resizeCanvas = this.resizeCanvas.bind(this);
     global.addEventListener('resize', this._resizeCanvas);
@@ -169,10 +169,10 @@
      Gameplay coordinates always remain 960 x 600; CSS handles visual scaling. */
   LPGame.prototype.resizeCanvas = function () {
     var dpr = Math.min(2, global.devicePixelRatio || 1);
+    this.dpr = dpr;
     var pw = Math.round(W * dpr);
     var ph = Math.round(H * dpr);
     if (this.canvas.width === pw && this.canvas.height === ph) return;
-    this.dpr = dpr;
     this.canvas.width = pw;
     this.canvas.height = ph;
   };
@@ -249,6 +249,8 @@
     };
 
     this.state = 'playing';
+    this.pendingGameOver = null;
+    this.deathTimer = 0;
     this.acc = 0;
     this.audio.setIntensity(0.08);
     this.stateChange('playing', { mode: this.mode, arena: this.arena, seed: this.seedText });
@@ -270,6 +272,8 @@
   };
   LPGame.prototype.quit = function () {
     this.state = 'idle';
+    this.pendingGameOver = null;
+    this.deathTimer = 0;
     this.hazards = [];
     this.particles = [];
     this.afterimages = [];
@@ -298,6 +302,8 @@
       if (this.hooks.onHud) this.hooks.onHud(this.hudData());
     } else if (this.state === 'twist') {
       this.updateTwist(dt);
+    } else if (this.state === 'dying') {
+      this.updateDying(dt);
     } else {
       this.updateParticles(dt);
       this.audio.setIntensity(this.state === 'idle' ? 0 : 0.04);
@@ -351,6 +357,27 @@
       this.player.invuln = 1.4;
       this.echoPixel = null;
       this.emit('twistEnd');
+    }
+  };
+
+  LPGame.prototype.updateDying = function (dt) {
+    this.deathTimer -= dt;
+    if (this.player) this.player.anim += dt;
+    if (this.flash > 0) this.flash -= dt * 2.4;
+    this.shake = Math.max(0, this.shake - dt * 32);
+    this.updateParticles(dt);
+    this.audio.setIntensity(0);
+    if (this.deathTimer <= 0) {
+      this.state = 'gameover';
+      var data = this.pendingGameOver;
+      this.pendingGameOver = null;
+      if (data) {
+        if (data.record) {
+          this.audio.sfx('record');
+          this.emit('record', { score: data.score });
+        }
+        this.stateChange('gameover', data);
+      }
     }
   };
 
@@ -429,6 +456,7 @@
       p.x = dest.x; p.y = dest.y;
       p.vx = 0; p.vy = 0;
       p.invuln = Math.max(p.invuln, 0.2);
+      this.idleTime = 0;
       this.burst(p.x, p.y, 16, '#b8ffef', 160);
       this.audio.sfx('teleport');
     }
@@ -567,7 +595,8 @@
 
   LPGame.prototype.die = function (h) {
     if (this.state !== 'playing') return;
-    this.state = 'gameover';
+    this.state = 'dying';
+    this.deathTimer = 0.65;
     this.player.state = 'dead';
     this.player.anim = 0;
     this.player.vx = 0; this.player.vy = 0;
@@ -589,19 +618,17 @@
     s.dashes += this.dashesRun;
     if (this.score > s.bestScore) s.bestScore = this.score;
     if (this.elapsed > s.bestTime) s.bestTime = this.elapsed;
-    if (wasBest) this.audio.sfx('record');
 
     var gained = LPStore.refreshUnlocks(s);
     LPStore.save(s);
     this.reportUnlocks(gained);
-    if (wasBest) this.emit('record', { score: this.score });
 
-    this.stateChange('gameover', {
+    this.pendingGameOver = {
       score: this.score, time: this.elapsed, cause: h ? h.type : 'the void',
       nearMisses: this.nearMissesRun, record: wasBest, victory: false,
       mode: this.mode, seed: this.seedText,
       stats: this.runStats()
-    });
+    };
   };
 
   LPGame.prototype.win = function (title) {
@@ -622,6 +649,10 @@
     var gained = LPStore.refreshUnlocks(s);
     LPStore.save(s);
     this.reportUnlocks(gained);
+    if (wasBest) {
+      this.audio.sfx('record');
+      this.emit('record', { score: this.score });
+    }
     this.stateChange('victory', {
       title: title, score: this.score, time: this.elapsed,
       victory: true, record: wasBest, mode: this.mode, seed: this.seedText,
@@ -1151,7 +1182,8 @@
   // --------------------------- rendering ---------------------------
   LPGame.prototype.render = function (dt) {
     var ctx = this.ctx;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    var dpr = this.dpr || 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     var theme = THEMES[this.arena || 'void'];
     ctx.save();
@@ -1312,14 +1344,35 @@
 
   LPGame.prototype.drawSolidBox = function (x, y, w, h, color) {
     var ctx = this.ctx;
+    var arena = this.arena || 'void';
     ctx.save();
     ctx.shadowColor = color;
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = arena === 'grid' ? 18 : 14;
+    if (arena === 'corrupted') {
+      ctx.fillStyle = 'rgba(255,40,80,0.45)';
+      ctx.fillRect(x - 2, y + 1, w, h);
+    }
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.fillRect(x + 2, y + 2, Math.max(0, w - 4), Math.min(3, h / 3));
+    if (arena === 'grid' && w > 10 && h > 10) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
+    } else if (arena === 'circuit' && w > 12 && h > 12) {
+      ctx.fillStyle = 'rgba(10,14,10,0.65)';
+      ctx.fillRect(x + 3, y + h - 5, 3, 3);
+      ctx.fillRect(x + w - 6, y + 3, 3, 3);
+    } else if (arena === 'storm' && h > 8) {
+      ctx.fillStyle = 'rgba(8,14,32,0.35)';
+      for (var sy = y + 4; sy < y + h - 2; sy += 6) ctx.fillRect(x, sy, w, 1);
+    } else if (arena === 'echo' && w > 10 && h > 10) {
+      ctx.strokeStyle = 'rgba(255,95,176,0.55)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - 1.5, y - 1.5, w + 3, h + 3);
+    }
     ctx.restore();
   };
 
